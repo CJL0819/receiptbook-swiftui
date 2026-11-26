@@ -7,7 +7,6 @@ struct CollectionAlbumView: View {
     let tag: String
 
     @EnvironmentObject private var store: ReceiptStore
-    @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
 
     private var catalog: CollectionCatalog {
@@ -59,12 +58,7 @@ struct CollectionAlbumView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear.frame(height: 24)
         }
-        .onAppear {
-            appState.hidesTabBar = true
-        }
-        .onDisappear {
-            appState.hidesTabBar = false
-        }
+        .hidesFloatingTabBar()
     }
 
     private var topBar: some View {

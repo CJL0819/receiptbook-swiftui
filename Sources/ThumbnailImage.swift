@@ -11,31 +11,43 @@ struct ThumbnailImage: View {
     let receipt: Receipt
     var page: Int = 0
     var maxPixel: CGFloat = 512
+    var placeholderSymbol: String = "doc.text.image"
+    var placeholderFontSize: CGFloat = 15
+    var placeholderWeight: Font.Weight = .regular
+    var placeholderBackground: Color = Color(.tertiarySystemFill)
+    var placeholderForeground: Color = .secondary
 
     @EnvironmentObject private var store: ReceiptStore
-    @State private var image: UIImage?
+    @State private var loaded: (id: String, image: UIImage)?
+
+    private var resolvedImage: UIImage? {
+        if let cached = store.cachedThumbnail(for: receipt, page: page) {
+            return cached
+        }
+        return loaded?.id == receipt.id ? loaded?.image : nil
+    }
 
     var body: some View {
         ZStack {
-            if let image {
-                Image(uiImage: image)
+            if let resolved = resolvedImage {
+                Image(uiImage: resolved)
                     .resizable()
                     .scaledToFill()
             } else {
-                Color(.tertiarySystemFill)
-                Image(systemName: "doc.text.image")
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
+                placeholderBackground
+                Image(systemName: placeholderSymbol)
+                    .font(.system(size: placeholderFontSize, weight: placeholderWeight))
+                    .foregroundStyle(placeholderForeground)
             }
         }
-        .task(id: receipt.id) {
+        .task(id: "\(receipt.id)-\(page)-\(store.version)") {
             if let cached = store.cachedThumbnail(for: receipt, page: page) {
-                image = cached
+                loaded = (id: receipt.id, image: cached)
                 return
             }
-            let loaded = await store.loadThumbnail(for: receipt, page: page, maxPixel: maxPixel)
+            let image = await store.loadThumbnail(for: receipt, page: page, maxPixel: maxPixel)
             guard !Task.isCancelled else { return }
-            image = loaded
+            loaded = image.map { (id: receipt.id, image: $0) }
         }
     }
 }

@@ -140,6 +140,7 @@ struct AddReceiptView: View {
         }
         .navigationTitle(receipt == nil ? "添加票据" : "编辑票据")
         .navigationBarTitleDisplayMode(.inline)
+        .hidesFloatingTabBar(receipt != nil)
         .sheet(isPresented: $showScanner) {
             DocumentScanner { images in
                 scannedImages = images

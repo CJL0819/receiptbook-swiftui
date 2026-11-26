@@ -21,9 +21,9 @@ final class DeleteUndoUITests: XCTestCase {
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 5), "左滑后应露出删除按钮")
         deleteButton.tap()
 
-        let undoButton = app.buttons["撤销"].firstMatch
-        XCTAssertTrue(undoButton.waitForExistence(timeout: 8), "删除后应出现撤销条")
-        undoButton.tap()
+        let undoBanner = app.buttons["undo.banner"].firstMatch
+        XCTAssertTrue(undoBanner.waitForExistence(timeout: 8), "删除后应出现撤销横幅")
+        undoBanner.tap()
 
         XCTAssertTrue(app.staticTexts["全家便利店"].firstMatch.waitForExistence(timeout: 8),
                       "撤销后该行应恢复")

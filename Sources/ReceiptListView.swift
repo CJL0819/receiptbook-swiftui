@@ -90,7 +90,7 @@ struct ReceiptListView: View {
     }
 
     private var listCacheKey: String {
-        "\(store.version)|\(filter)|\(selectedType?.rawValue ?? -1)|\(sortOrder.rawValue)|\(searchText)"
+        "\(store.version)|\(filter)|\(selectedType?.rawValue ?? -1)|\(sortOrder.rawValue)|\(debouncedSearch)"
     }
 
     /// 交给 ForEach 的行：分页截断，避免一次把几万条塞进 SwiftUI 的 diff
@@ -251,6 +251,11 @@ struct ReceiptListView: View {
         .onChange(of: searchText) { _, newValue in
             selection.removeAll()
             searchTask?.cancel()
+            if newValue.isEmpty {
+                debouncedSearch = ""
+                pageLimit = 80
+                return
+            }
             searchTask = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 180_000_000)
                 guard !Task.isCancelled else { return }
@@ -318,8 +323,8 @@ struct ReceiptListView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // 悬浮 Tab 栏是覆盖在内容上的，这里显式留出高度，保证滑到底能看到最后一条
-            Color.clear.frame(height: isSearching ? 0 : FloatingTabMetrics.reservedHeight)
+            // 悬浮 Tab 栏仅在根列表且非搜索态展示，这里显式留出高度，保证滑到底能看到最后一条
+            Color.clear.frame(height: (isSearching || isFiltered) ? 0 : FloatingTabMetrics.reservedHeight)
         }
         .overlay {
             if visibleReceipts.isEmpty {
@@ -424,14 +429,14 @@ struct ReceiptListView: View {
 
     /// 空态图标：只有根列表用「空盒子」，其余都是从统计页进来的子页面，统一用筛选图标
     private var emptySymbol: String {
-        if !searchText.isEmpty { return "magnifyingglass" }
+        if !debouncedSearch.isEmpty { return "magnifyingglass" }
         if case .expense = filter { return "tray" }
         return "line.3.horizontal.decrease.circle"
     }
 
     /// 空态文案：子页面要说清「哪个期间/哪个类型没有」，不能只写「暂无记录」
     private var emptyMessage: String {
-        if !searchText.isEmpty { return "没有找到相关票据" }
+        if !debouncedSearch.isEmpty { return "没有找到相关票据" }
         if selectedType != nil { return "这个类型还没有数据" }
 
         switch filter {

@@ -156,6 +156,7 @@ struct UndoBannerView: View {
         .gesture(dragToDismiss)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("undo.banner")
         .accessibilityHint("点按撤销，向上轻扫关闭")
         .accessibilityAction { onUndo() }
         // 横幅直接换内容（不经过移除）时，把上一次拖动残留的位置清掉

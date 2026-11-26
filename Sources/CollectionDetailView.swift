@@ -8,7 +8,6 @@ struct CollectionDetailView: View {
     let receipt: Receipt
 
     @EnvironmentObject private var store: ReceiptStore
-    @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
 
     @State private var images: [UIImage] = []
@@ -86,6 +85,7 @@ struct CollectionDetailView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear.frame(height: 24)
         }
+        .hidesFloatingTabBar()
         .navigationDestination(isPresented: $showEdit) {
             AddReceiptView(receipt: live)
         }
@@ -108,11 +108,7 @@ struct CollectionDetailView: View {
             FullScreenImageView(images: item.images, startIndex: item.startIndex)
         }
         .onAppear {
-            appState.hidesTabBar = true
             if !didLoadImages { loadImages() }
-        }
-        .onDisappear {
-            appState.hidesTabBar = false
         }
         .onChange(of: live) { _, _ in
             loadImages()
@@ -288,15 +284,12 @@ struct CollectionDetailView: View {
                                     .fill(CollectionColor.fill)
                                     .frame(width: 104, height: 132)
                                     .overlay {
-                                        if let image = store.thumbnail(for: entry.receipt, page: 0) {
-                                            Image(uiImage: image)
-                                                .resizable()
-                                                .scaledToFill()
-                                        } else {
-                                            Image(systemName: entry.receipt.type.symbolName)
-                                                .font(.system(size: 20, weight: .light))
-                                                .foregroundStyle(CollectionColor.tertiary)
-                                        }
+                                        ThumbnailImage(receipt: entry.receipt,
+                                                       placeholderSymbol: entry.receipt.type.symbolName,
+                                                       placeholderFontSize: 20,
+                                                       placeholderWeight: .light,
+                                                       placeholderBackground: CollectionColor.fill,
+                                                       placeholderForeground: CollectionColor.tertiary)
                                     }
                                     .clipped()
                                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

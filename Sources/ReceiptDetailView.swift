@@ -100,10 +100,6 @@ struct ReceiptDetailView: View {
             }
             .padding()
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            // 详情页是压在 Tab 里的子页面，悬浮 Tab 同样会盖住内容，这里留出高度
-            Color.clear.frame(height: FloatingTabMetrics.reservedHeight)
-        }
         .navigationTitle("票据详情")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

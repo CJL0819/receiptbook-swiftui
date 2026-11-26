@@ -2,17 +2,12 @@
 // Copyright (c) 2026
 import SwiftUI
 
-/// 统计页「分类」跳转路由（类型 + 月份）。
-enum StatsRoute: Hashable {
-    /// 某类型 + 当前维度（日/月/年）对应的期间
-    case typeIn(ReceiptType, Date, StatsScope)
-}
-
 /// 统计页内可以推入的下一级页面（统计本身是被推入的页面，不再自带导航栈）。
 enum StatsPush: Hashable {
     case typeIn(ReceiptType, Date, StatsScope)
     case day(Date)
     case month(Date)
+    case receipt(Receipt)
 }
 
 enum StatsScope: String, CaseIterable, Identifiable {
@@ -39,6 +34,10 @@ struct StatsView: View {
         var dayRows: [(day: Date, count: Int, total: Double, fraction: Double)] = []
         var dailyTotals: [Double] = []
         var monthlyTotals: [Double] = []
+        var previousDayTotal: Double = 0
+        var previousMonthTotal: Double = 0
+        var previousYearTotal: Double = 0
+        var memorabiliaCount: Int = 0
     }
     @State private var cache = StatsCache()
 
@@ -104,6 +103,8 @@ struct StatsView: View {
                     ReceiptListView(filter: .day(day))
                 case .month(let month):
                     ReceiptListView(filter: .month(month))
+                case .receipt(let receipt):
+                    ReceiptDetailView(receipt: receipt)
                 }
             }
             .hidesFloatingTabBar()
@@ -268,29 +269,42 @@ struct StatsView: View {
             StatsSectionTitle(text: "当日票据", trailing: "\(dayExpenseReceipts.count) 笔")
             VStack(spacing: 0) {
                 ForEach(Array(dayExpenseReceipts.enumerated()), id: \.element.id) { index, receipt in
-                    HStack(spacing: 12) {
-                        Image(systemName: receipt.type.symbolName)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(receipt.type.tintColor)
-                            .frame(width: 26, height: 26)
-                            .background(Circle().fill(receipt.type.tintColor.opacity(0.12)))
+                    Button {
+                        Haptics.selection()
+                        pushed = .receipt(receipt)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: receipt.type.symbolName)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(receipt.type.tintColor)
+                                .frame(width: 26, height: 26)
+                                .background(Circle().fill(receipt.type.tintColor.opacity(0.12)))
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(receipt.merchant)
-                                .font(.system(size: 14, weight: .medium))
-                                .lineLimit(1)
-                            Text(receipt.type.displayName)
-                                .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(receipt.merchant.isEmpty ? receipt.type.displayName : receipt.merchant)
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                Text(receipt.type.displayName)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer(minLength: 8)
+
+                            Text((receipt.amount ?? 0).yuan)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .monospacedDigit()
+
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.quaternary)
                         }
-
-                        Spacer(minLength: 8)
-
-                        Text((receipt.amount ?? 0).yuan)
-                            .font(.system(size: 14, weight: .semibold))
-                            .monospacedDigit()
+                        .padding(.vertical, 9)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 9)
+                    .buttonStyle(.plain)
 
                     if index < dayExpenseReceipts.count - 1 {
                         Divider().opacity(0.5)
@@ -367,6 +381,10 @@ struct StatsView: View {
             return (day, value.count, value.total, value.total / peak)
         }
 
+        let prevDay = calendar.date(byAdding: .day, value: -1, to: referenceMonth)
+        let prevMonth = calendar.date(byAdding: .month, value: -1, to: referenceMonth)
+        let prevYear = calendar.date(byAdding: .year, value: -1, to: referenceMonth)
+
         cache.key = cacheKey
         cache.day = day
         cache.month = month
@@ -374,6 +392,10 @@ struct StatsView: View {
         cache.dayRows = rows
         cache.dailyTotals = store.dailyTotals(inMonthOf: referenceMonth)
         cache.monthlyTotals = store.monthlyTotals(inYearOf: referenceMonth)
+        cache.previousDayTotal = prevDay.map { store.receipts(on: $0).compactMap(\.amount).reduce(0, +) } ?? 0
+        cache.previousMonthTotal = prevMonth.map { store.receipts(inMonthOf: $0).compactMap(\.amount).reduce(0, +) } ?? 0
+        cache.previousYearTotal = prevYear.map { store.receipts(inYearOf: $0).compactMap(\.amount).reduce(0, +) } ?? 0
+        cache.memorabiliaCount = store.receipts.filter { $0.amount == nil }.count
         return cache
     }
 
@@ -411,7 +433,7 @@ struct StatsView: View {
 
     private var dailyTotals: [Double] { stats.dailyTotals }
     private var monthlyTotals: [Double] { stats.monthlyTotals }
-    private var totalMemorabiliaCount: Int { store.receipts.filter { $0.amount == nil }.count }
+    private var totalMemorabiliaCount: Int { stats.memorabiliaCount }
 
     private var averageAmount: Double {
         let calendar = Calendar.current
@@ -434,18 +456,12 @@ struct StatsView: View {
 
     /// 与上一期间对比的变化率
     private var previousDelta: Double? {
-        let calendar = Calendar.current
-        let component: Calendar.Component = scope == .day ? .day : (scope == .month ? .month : .year)
-        guard let previous = calendar.date(byAdding: component, value: -1, to: referenceMonth) else {
-            return nil
-        }
-        let previousReceipts: [Receipt]
+        let previousTotal: Double
         switch scope {
-        case .day: previousReceipts = store.receipts(on: previous)
-        case .month: previousReceipts = store.receipts(inMonthOf: previous)
-        case .year: previousReceipts = store.receipts(inYearOf: previous)
+        case .day: previousTotal = stats.previousDayTotal
+        case .month: previousTotal = stats.previousMonthTotal
+        case .year: previousTotal = stats.previousYearTotal
         }
-        let previousTotal = previousReceipts.compactMap(\.amount).reduce(0, +)
         guard previousTotal > 0 else { return nil }
         return (totalAmount - previousTotal) / previousTotal
     }

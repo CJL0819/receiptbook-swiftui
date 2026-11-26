@@ -7,7 +7,6 @@ import SwiftUI
 /// 界面上用遮罩提示进度；恢复是破坏性操作，执行前必须二次确认。
 struct BackupView: View {
     @EnvironmentObject private var store: ReceiptStore
-    @Environment(\.dismiss) private var dismiss
 
     @State private var exportURL: URL?
     @State private var showExporter = false
@@ -20,73 +19,67 @@ struct BackupView: View {
     @State private var showRestoreConfirm = false
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Button {
-                        createAndExport(includeImages: true)
-                    } label: {
-                        Label("备份到 iCloud Drive（含图片）", systemImage: "icloud.and.arrow.up")
-                    }
-                    Button {
-                        createAndExport(includeImages: false)
-                    } label: {
-                        Label("仅备份数据（不含图片）", systemImage: "icloud")
-                    }
-                    Button {
-                        showImporter = true
-                    } label: {
-                        Label("从备份恢复", systemImage: "icloud.and.arrow.down")
-                    }
-                } header: {
-                    Text("iCloud 云端备份")
-                } footer: {
-                    Text("含图片的备份较大；仅备份数据体积小、速度快。备份文件保存到 iCloud Drive 或「文件」App，换机或误删后可随时恢复。")
+        Form {
+            Section {
+                Button {
+                    createAndExport(includeImages: true)
+                } label: {
+                    Label("备份到 iCloud Drive（含图片）", systemImage: "icloud.and.arrow.up")
+                }
+                Button {
+                    createAndExport(includeImages: false)
+                } label: {
+                    Label("仅备份数据（不含图片）", systemImage: "icloud")
+                }
+                Button {
+                    showImporter = true
+                } label: {
+                    Label("从备份恢复", systemImage: "icloud.and.arrow.down")
+                }
+            } header: {
+                Text("iCloud 云端备份")
+            } footer: {
+                Text("含图片的备份较大；仅备份数据体积小、速度快。备份文件保存到 iCloud Drive 或「文件」App，换机或误删后可随时恢复。")
+            }
+        }
+        .disabled(isWorking)
+        .navigationTitle("备份与恢复")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(isWorking)
+        .hidesFloatingTabBar()
+        .overlay {
+            if isWorking {
+                ProgressView(workingText)
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            }
+        }
+        .sheet(isPresented: $showExporter) {
+            if let exportURL {
+                FileExporter(url: exportURL)
+            }
+        }
+        .sheet(isPresented: $showImporter) {
+            FileImporter { url in
+                // 选文件后不直接覆盖，先确认
+                pendingRestoreURL = url
+                showRestoreConfirm = true
+            }
+        }
+        .confirmationDialog("从备份恢复", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
+            Button("覆盖当前数据并恢复", role: .destructive) {
+                if let url = pendingRestoreURL {
+                    restore(from: url)
                 }
             }
-            .disabled(isWorking)
-            .navigationTitle("备份与恢复")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("完成") { dismiss() }
-                        .disabled(isWorking)
-                }
-            }
-            .overlay {
-                if isWorking {
-                    ProgressView(workingText)
-                        .padding(24)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-                }
-            }
-            .sheet(isPresented: $showExporter) {
-                if let exportURL {
-                    FileExporter(url: exportURL)
-                }
-            }
-            .sheet(isPresented: $showImporter) {
-                FileImporter { url in
-                    // 选文件后不直接覆盖，先确认
-                    pendingRestoreURL = url
-                    showRestoreConfirm = true
-                }
-            }
-            .confirmationDialog("从备份恢复", isPresented: $showRestoreConfirm, titleVisibility: .visible) {
-                Button("覆盖当前数据并恢复", role: .destructive) {
-                    if let url = pendingRestoreURL {
-                        restore(from: url)
-                    }
-                }
-                Button("取消", role: .cancel) { pendingRestoreURL = nil }
-            } message: {
-                Text("当前 \(store.receipts.count) 条票据及其图片会被备份文件替换，此操作无法撤销。")
-            }
-            .alert("提示", isPresented: $showAlert) {
-                Button("好", role: .cancel) {}
-            } message: {
-                Text(alertMessage ?? "")
-            }
+            Button("取消", role: .cancel) { pendingRestoreURL = nil }
+        } message: {
+            Text("当前 \(store.receipts.count) 条票据及其图片会被备份文件替换，此操作无法撤销。")
+        }
+        .alert("提示", isPresented: $showAlert) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(alertMessage ?? "")
         }
     }
 

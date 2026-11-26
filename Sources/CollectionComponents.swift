@@ -9,6 +9,14 @@ import UIKit
 struct CollectionFeaturedCard: View {
     let entry: CollectionEntry
     @EnvironmentObject private var store: ReceiptStore
+    @State private var loaded: (id: String, image: UIImage)?
+
+    private var resolvedImage: UIImage? {
+        if let cached = store.cachedPreviewImage(for: entry.receipt, page: 0, maxPixel: 1200) {
+            return cached
+        }
+        return loaded?.id == entry.receipt.id ? loaded?.image : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -35,7 +43,7 @@ struct CollectionFeaturedCard: View {
         ZStack {
             CollectionColor.fill
 
-            if let image = store.previewImage(for: entry.receipt, page: 0, maxPixel: 1200) {
+            if let image = resolvedImage {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
@@ -52,6 +60,15 @@ struct CollectionFeaturedCard: View {
         .overlay {
             RoundedRectangle(cornerRadius: CollectionMetrics.cardRadius, style: .continuous)
                 .strokeBorder(CollectionColor.hairline, lineWidth: 0.6)
+        }
+        .task(id: "\(entry.receipt.id)-\(store.version)") {
+            if let cached = store.cachedPreviewImage(for: entry.receipt, page: 0, maxPixel: 1200) {
+                loaded = (id: entry.receipt.id, image: cached)
+                return
+            }
+            let image = await store.loadPreviewImage(for: entry.receipt, page: 0, maxPixel: 1200)
+            guard !Task.isCancelled else { return }
+            loaded = image.map { (id: entry.receipt.id, image: $0) }
         }
     }
 
@@ -274,7 +291,6 @@ struct CollectionGrid: View {
 /// 网格单件：圆角图片 + 两行说明，没有编号、没有彩色圆点。
 struct CollectionCard: View {
     let entry: CollectionEntry
-    @EnvironmentObject private var store: ReceiptStore
 
     var body: some View {
         NavigationLink(value: CollectionRoute.detail(entry.receipt)) {
@@ -302,15 +318,12 @@ struct CollectionCard: View {
             .fill(CollectionColor.fill)
             .aspectRatio(0.78, contentMode: .fit)
             .overlay {
-                if let image = store.thumbnail(for: entry.receipt, page: 0) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Image(systemName: entry.receipt.type.symbolName)
-                        .font(.system(size: 26, weight: .light))
-                        .foregroundStyle(CollectionColor.tertiary)
-                }
+                ThumbnailImage(receipt: entry.receipt,
+                               placeholderSymbol: entry.receipt.type.symbolName,
+                               placeholderFontSize: 26,
+                               placeholderWeight: .light,
+                               placeholderBackground: CollectionColor.fill,
+                               placeholderForeground: CollectionColor.tertiary)
             }
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: CollectionMetrics.imageRadius, style: .continuous))

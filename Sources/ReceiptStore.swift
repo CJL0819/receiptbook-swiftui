@@ -170,6 +170,25 @@ final class ReceiptStore: ObservableObject {
         (0..<receipt.pageCount).compactMap { previewImage(for: receipt, page: $0) }
     }
 
+    /// 只查缓存、不读盘：供视图 body 同步读取预览图。
+    func cachedPreviewImage(for receipt: Receipt, page: Int, maxPixel: CGFloat = 2048) -> UIImage? {
+        imageCache.object(forKey: "\(receipt.id)-\(page)-preview-\(Int(maxPixel))" as NSString)
+    }
+
+    /// 后台解码预览图（ImageIO 降采样），避免在视图 body 中同步读盘卡帧。
+    func loadPreviewImage(for receipt: Receipt, page: Int, maxPixel: CGFloat = 2048) async -> UIImage? {
+        guard page >= 0, page < receipt.pageCount else { return nil }
+        let key = "\(receipt.id)-\(page)-preview-\(Int(maxPixel))" as NSString
+        if let cached = imageCache.object(forKey: key) { return cached }
+
+        let url = directory(for: receipt).appendingPathComponent("page\(page).jpg")
+        let image = await Task.detached(priority: .userInitiated) {
+            ReceiptStore.downsampleImage(at: url, maxPixel: maxPixel)
+        }.value
+        if let image { imageCache.setObject(image, forKey: key) }
+        return image
+    }
+
     /// 降采样缩略图（用于列表 / 收藏卡片，避免解码全尺寸图占用内存）。
     func thumbnail(for receipt: Receipt, page: Int) -> UIImage? {
         let key = "\(receipt.id)-\(page)-thumb" as NSString
@@ -188,6 +207,7 @@ final class ReceiptStore: ObservableObject {
 
     /// 后台解码缩略图（ImageIO 降采样本身是重活，不能放在主线程）。
     func loadThumbnail(for receipt: Receipt, page: Int, maxPixel: CGFloat = 512) async -> UIImage? {
+        guard page >= 0, page < receipt.pageCount else { return nil }
         let key = "\(receipt.id)-\(page)-thumb" as NSString
         if let cached = thumbnailCache.object(forKey: key) { return cached }
 

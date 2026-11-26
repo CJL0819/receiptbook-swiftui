@@ -72,11 +72,13 @@ private enum PreviewEnv {
 #Preview("⑦ 添加票据 · 标准表单") {
     NavigationStack { AddReceiptView() }
         .environmentObject(PreviewEnv.sample)
+        .environmentObject(AppState())
 }
 
 #Preview("⑧ 添加票据 · 拍照优先 B") {
     NavigationStack { AddReceiptViewB() }
         .environmentObject(PreviewEnv.sample)
+        .environmentObject(AppState())
 }
 
 #Preview("⑨ 旅行导图") {
@@ -120,6 +122,7 @@ private enum PreviewEnv {
         }
     }
     .environmentObject(PreviewEnv.sample)
+    .environmentObject(AppState())
 }
 
 private struct CapsulePickersPreview: View {
@@ -141,9 +144,20 @@ private struct CapsulePickersPreview: View {
     CapsulePickersPreview()
 }
 
-#Preview("⑬ 每日柱状图") {
-    DailyBarChartView(values: (0..<31).map { $0 % 5 == 0 ? Double($0) * 12.5 : 0 })
-        .padding()
+#Preview("⑬ 统计 · 趋势柱状图") {
+    StatsTrendCard(
+        title: "本期间走势",
+        subtitle: "最高 ¥375.00",
+        points: (1...31).map { day in
+            StatsTrendPoint(id: day,
+                            label: (day == 1 || day % 5 == 0) ? "\(day)" : "",
+                            value: day % 5 == 0 ? Double(day) * 12.5 : 0,
+                            isHighlighted: day == 15)
+        },
+        onSelect: { _ in }
+    )
+    .padding()
+    .background(StatsStyle.pageBackground)
 }
 
 // MARK: - 收藏馆
@@ -172,6 +186,7 @@ private struct CollectionFilterPreview: View {
             }
     }
     .environmentObject(PreviewEnv.sample)
+    .environmentObject(AppState())
 }
 
 #Preview("⑯ 收藏 · 详情") {
@@ -179,6 +194,7 @@ private struct CollectionFilterPreview: View {
         CollectionDetailView(receipt: PreviewEnv.detailReceipt)
     }
     .environmentObject(PreviewEnv.sample)
+    .environmentObject(AppState())
 }
 
 #Preview("⑰ 收藏馆 · 空数据") {
