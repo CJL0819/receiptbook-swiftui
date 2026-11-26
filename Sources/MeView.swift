@@ -5,6 +5,7 @@ import SwiftUI
 /// 「我的」页：数据操作（备份/导出）与关于信息。
 struct MeView: View {
     @EnvironmentObject private var store: ReceiptStore
+    @EnvironmentObject private var discoverStore: DiscoverStore
     @AppStorage("addReceiptStyle") private var style: AddReceiptStyle = .plain
     @State private var exportURL: URL?
     @State private var showShare = false
@@ -50,7 +51,8 @@ struct MeView: View {
                 Section("关于") {
                     LabeledContent("版本", value: "1.0.0")
                     LabeledContent("票据总数", value: "\(store.receipts.count)")
-                    LabeledContent("纪念收藏", value: "\(store.receipts.filter { $0.amount == nil }.count) 张")
+                    LabeledContent("我的安利", value: "\(discoverStore.myPosts.count) 条")
+                    LabeledContent("想去清单", value: "\(discoverStore.wishlist.count) 处")
                 }
             }
             .navigationTitle("我的")
@@ -64,7 +66,7 @@ struct MeView: View {
                 Button("取消", role: .cancel) {}
             } message: {
                 Text(store.receipts.isEmpty
-                     ? "将写入默认示例票据，方便直接体验列表、统计与收藏。"
+                     ? "将写入默认示例票据，方便直接体验列表、统计与发现。"
                      : "将清空当前 \(store.receipts.count) 条票据，并重新写入默认示例票据。")
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {

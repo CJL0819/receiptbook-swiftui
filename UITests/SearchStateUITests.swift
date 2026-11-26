@@ -19,10 +19,10 @@ final class SearchStateUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), "进入搜索后应出现取消按钮")
         cancel.tap()
 
-        app.buttons["收藏"].tap()
+        app.buttons["发现"].tap()
         sleep(2)
 
-        XCTAssertFalse(app.buttons["取消"].exists, "切到收藏后不应自动进入搜索状态")
+        XCTAssertFalse(app.buttons["取消"].exists, "切到发现后不应自动进入搜索状态")
 
         app.buttons["记账"].tap()
         sleep(1)

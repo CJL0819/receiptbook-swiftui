@@ -126,7 +126,7 @@ struct AddReceiptView: View {
             } header: {
                 Text("标签（可选）")
             } footer: {
-                Text("收藏页可以按标签筛选。")
+                Text("可在搜索与写消费安利时自动带入。")
             }
 
             Section {

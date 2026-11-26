@@ -114,16 +114,16 @@ receiptbook-swiftui/
 | `ReceiptOCR.swift` | Vision 文字识别（`zh-Hans` / `en-US`，按 y 轴自顶向下排序）+ 规则提取金额、商家、日期与备注摘要 |
 | `LocationService.swift` | `CLLocationManager` 权限处理 + 单次定位 + `CLGeocoder` 逆地理编码（失败回退经纬度） |
 
-#### F. 收藏馆（7 个文件，详见 [collection-design.md](collection-design.md)）
+#### F. 发现（真实消费种草与想去清单，7 个文件，详见 [modules/discover.md](modules/discover.md)）
 | 文件 | 职责 |
 |---|---|
-| `CollectionView.swift` | 收藏目录主页面：36pt 大标题、精选轮播、吸顶心情条、按年两列网格、标签区、独立搜索态与 Debug 跳转参数 |
-| `CollectionStyle.swift` | 现代画廊黑白灰动态色板、圆角常量、状态栏遮罩、胶囊按钮与按压样式、`Mood.label` 扩展 |
-| `CollectionModels.swift` | `CollectionRoute`、`CollectionFilter`、`CollectionSortOrder`、`CollectionCatalog`（编目、精选打分、筛选排序、年份分组、同系列推荐） |
-| `CollectionComponents.swift` | 精选轮播、吸顶心情索引、生效筛选 token、年份头、两列网格卡片、标签区、搜索框、空态 |
-| `CollectionFilterSheet.swift` | 白色草稿筛选 Sheet（排序 / 年份 / 类型 / 心情 / 标签，实时显示匹配件数） |
-| `CollectionAlbumView.swift` | 标签专题页（按年份展示同标签藏品） |
-| `CollectionDetailView.swift` | 藏品详情画页（大图翻页、分享、编辑、删除、标签跳转、同系列横向推荐） |
+| `DiscoverModels.swift` | 推荐内容与想去清单模型（`DiscoverPost`、`WishlistItem`、口碑/品类/封面主题、`DiscoverFeedProvider` 协议与 `LocalSampleFeedProvider`） |
+| `DiscoverStore.swift` | 本地状态中心（`Documents/discover.json` 持久化我的安利、点赞与想去清单，合并广场流与城市统计） |
+| `DiscoverView.swift` | 发现主页面：三段切换（`广场` / `我的安利` / `想去`）、独立搜索态、品类+城市筛选、最近消费快捷写安利与想去打卡清单 |
+| `DiscoverComponents.swift` | 分段开关、筛选条、推荐流卡片、关联票据异步封面与编辑风画报封面、口碑与实付认证徽章 |
+| `DiscoverDetailView.swift` | 推荐详情页：多页票据大图翻页、消费参考与脱敏标识、关联原账单入口、点赞/想去/分享卡底栏、作者编辑与删除 |
+| `DiscoverComposerSheet.swift` | 写安利/编辑弹窗（支持从记账票据挑选自动填充、隐私脱敏实时预览）+ 手动记想去弹窗 |
+| `DiscoverShareCardSheet.swift` | 浅/深色种草分享海报页，`ImageRenderer` 3x 导出高清图调用系统分享 |
 
 #### G. 旅行导图（2 个文件，详见 [travel-map-design.md](travel-map-design.md)）
 | 文件 | 职责 |
@@ -134,12 +134,12 @@ receiptbook-swiftui/
 #### H. 「我的」/ 备份 / 导出 / 预览（6 个文件）
 | 文件 | 职责 |
 |---|---|
-| `MeView.swift` | 「我的」Tab：备份与恢复入口、导出全部 CSV、恢复默认数据、开发者模式（切换添加页样式）、存储错误告警、数据统计 |
+| `MeView.swift` | 「我的」Tab：备份与恢复入口、导出全部 CSV、恢复默认数据、开发者模式（切换添加页样式）、存储错误告警、数据与安利/想去统计 |
 | `BackupService.swift` | 单文件 JSON 备份/解析（图片 base64 内嵌，支持含图片 / 仅数据两种模式） |
 | `BackupView.swift` | 备份与恢复界面（后台队列打包/解析、遮罩进度条、覆盖恢复二次确认） |
 | `DocumentPickers.swift` | `FileExporter` / `FileImporter`（`UIDocumentPickerViewController` 桥接） |
 | `CSVExport.swift` | 带 UTF-8 BOM 的 CSV 导出（Excel/Numbers 中文不乱码）+ `ShareSheet`（`UIActivityViewController` 桥接） |
-| `Previews.swift` | 17 个 `#Preview`（仅 `#if DEBUG` 编译，使用独立临时沙盒目录） |
+| `Previews.swift` | 15 个 `#Preview`（仅 `#if DEBUG` 编译，使用独立临时沙盒目录） |
 
 ---
 
@@ -151,10 +151,10 @@ receiptbook-swiftui/
 RootView
 ├── ZStack (alignment: .bottom)
 │   ├── TabView(selection: $selection)           # 隐藏系统 tabBar
-│   │   ├── .expense    → NavigationStack → ReceiptListView → StatsView / ReceiptListView(子页) / ReceiptDetailView
-│   │   ├── .collection → CollectionView (自带 NavigationStack) → CollectionDetailView / CollectionAlbumView
-│   │   ├── .travel     → TravelMapView(plan: .sample)
-│   │   └── .me         → MeView (自带 NavigationStack) → BackupView
+│   │   ├── .expense  → NavigationStack → ReceiptListView → StatsView / ReceiptListView(子页) / ReceiptDetailView
+│   │   ├── .discover → DiscoverView (自带 NavigationStack) → DiscoverDetailView / ReceiptDetailView
+│   │   ├── .travel   → TravelMapView(plan: .sample)
+│   │   └── .me       → MeView (自带 NavigationStack) → BackupView
 │   └── FloatingTabBar                           # 条件显示：!isSearching && !hidesTabBarForSubPage
 ├── .overlay → particleLayer                     # 全屏 SpriteKit 粒子层，订阅 BurstCenter.shared，allowsHitTesting(false)
 ├── .overlay(.top) → UndoBannerHost              # 独立订阅 UndoBannerCenter.shared，盖住导航栏，不触发底层重算
@@ -163,12 +163,12 @@ RootView
 
 ### 4.2 状态隔离设计原则
 
-1. **单一数据源**：所有票据的增删改查经由 `ReceiptStore.shared` 完成，每次落盘递增 `store.version`，驱动列表/统计缓存失效并同步 Widget。
+1. **单一数据源**：票据经由 `ReceiptStore.shared` 管理（落盘递增 `store.version` 并同步 Widget）；发现页的安利/点赞/想去由 `DiscoverStore.shared` 管理并持久化至 `discover.json`。
 2. **高频/顶层瞬态状态解耦**：
    - `UndoBannerCenter` 仅在 `UndoBannerHost` 内订阅，横幅进出场不会触发整个 `TabView` 重算。
    - `BurstCenter` 仅负责全屏粒子队列；行级尺寸/位置用引用类型 `Metrics` 存放，避免滚动触发视图失效。
-3. **搜索态按 Tab 隔离**：`ReceiptListView` 与 `CollectionView` 各自维护 `@State isSearching`，仅单向同步给 `appState.isSearching` 用来收起悬浮 TabBar；切 Tab 时在 `RootView.onChange(of: selection)` 统一重置，防止搜索态跨 Tab 串扰。
-4. **子页面隐藏 TabBar 令牌化**：`AppState.subPageTokens: Set<UUID>` 通过 `.hidesFloatingTabBar()` 统一管理所有压栈子页面（统计、统计子列表、票据详情、编辑票据、收藏详情/专题、备份恢复），支持多级压栈与重复 `onAppear` 不出错。
+3. **搜索态按 Tab 隔离**：`ReceiptListView` 与 `DiscoverView` 各自维护 `@State isSearching`，仅单向同步给 `appState.isSearching` 用来收起悬浮 TabBar；切 Tab 时在 `RootView.onChange(of: selection)` 统一重置，防止搜索态跨 Tab 串扰。
+4. **子页面隐藏 TabBar 令牌化**：`AppState.subPageTokens: Set<UUID>` 通过 `.hidesFloatingTabBar()` 统一管理所有压栈子页面（统计、统计子列表、票据详情、编辑票据、发现详情、备份恢复），支持多级压栈与重复 `onAppear` 不出错。
 
 ---
 
@@ -178,9 +178,10 @@ RootView
 
 ```text
 Documents/
-├── receipts.json                  # 主索引（原子写入）
+├── receipts.json                  # 票据主索引（原子写入）
 ├── receipts.json.bak              # 每次写入前备份上一版索引
 ├── receipts.corrupt-<ts>.json     # 主索引损坏时自动保留的现场文件
+├── discover.json                  # 发现页本地数据（我的安利 / 点赞 / 想去清单）
 └── Receipts/
     └── <receipt.id>/
         ├── page0.jpg              # JPEG 0.85 压缩
@@ -196,8 +197,8 @@ Documents/
 
 | 场景 | 方法 | 分辨率 | 线程 | 缓存 |
 |---|---|---|---|---|
-| 列表与收藏网格缩略图 | `ThumbnailImage` → `cachedThumbnail` / `loadThumbnail` | 256–512px | `body` 同步查内存缓存 + `Task.detached` 后台 ImageIO 降采样 + 后 4 行预取 | `thumbnailCache`（`NSCache`） |
-| 收藏精选与详情预览 | `cachedPreviewImage` / `loadPreviewImage` / `previewImages(for:)` | 1200–2048px（方向自动校正） | 后台队列异步降采样 | `imageCache`（`NSCache`） |
+| 列表缩略图 | `ThumbnailImage` → `cachedThumbnail` / `loadThumbnail` | 180–512px | `body` 同步查内存缓存 + `Task.detached` 后台 ImageIO 降采样 + 后 4 行预取 | `thumbnailCache`（`NSCache`） |
+| 发现封面与详情预览 | `cachedPreviewImage` / `loadPreviewImage` / `previewImages(for:)` | 1000–2048px（方向自动校正） | 后台队列异步降采样 | `imageCache`（`NSCache`） |
 | 全图备份/原始读写 | `images(for:)` | 原图 | 后台队列 | `imageCache`（`NSCache`） |
 
 ---
@@ -221,8 +222,7 @@ Documents/
 |---|---|---|
 | `-seedSampleData` | 清除首次灌数标记，空库时重新写入示例数据 | `SampleDataBootstrap.swift` |
 | `-seedLargeData` | 直接灌入 2000 条压测数据（覆盖 7 类型、近 400 天） | `SampleDataBootstrap.swift` / `MockData.swift` |
-| `-openCollection` | 启动后直接切到收藏馆 Tab | `RootView.swift` |
-| `-collectionSearch` / `-collectionFilter` / `-collectionFiltered` / `-collectionGrid` / `-collectionEnd` / `-collectionDetail` / `-collectionAlbum` | 配合 `-openCollection` 直达收藏馆各子状态用于截图/验证 | `CollectionView.swift` |
+| `-openDiscover` | 启动后直接切到「发现」Tab | `RootView.swift` |
 
 ### 6.3 UI 自动化测试（`UITests/`）
 
@@ -233,7 +233,7 @@ Documents/
 | `DeleteUndoUITests.swift` | 左滑删除 + 点击顶层 `undo.banner` 恢复；编辑态进入后行布局零位移校验 |
 | `SearchStateUITests.swift` | 进入/取消搜索后切换 Tab，确认搜索态不串扰 |
 | `StatsUITests.swift` | 统计页打开、日/月/年维度切换、「回到当前期间」按钮点击 |
-| `CollectionUITests.swift` | 收藏详情隐藏/恢复悬浮 TabBar；筛选 Sheet 按年份过滤 |
+| `DiscoverUITests.swift` | 发现广场点「想去」同步清单、进入详情隐藏/恢复 TabBar、写安利发布到「我的安利」 |
 | `RestoreDefaultsUITests.swift` | 「我的 → 恢复默认数据」二次确认并恢复示例票据 |
 
 ### 6.4 CI 自动构建

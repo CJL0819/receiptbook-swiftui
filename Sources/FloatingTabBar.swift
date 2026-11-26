@@ -28,7 +28,7 @@ extension View {
     }
 }
 
-/// 悬浮胶囊 Tab 栏：记账 / 收藏 / [+] / 旅行 / 我的
+/// 悬浮胶囊 Tab 栏：记账 / 发现 / [+] / 旅行 / 我的
 struct FloatingTabBar: View {
     @Binding var selection: RootTab
     var onAdd: () -> Void
@@ -36,7 +36,7 @@ struct FloatingTabBar: View {
     var body: some View {
         HStack(spacing: 0) {
             tabButton(.expense, "记账", "book.closed")
-            tabButton(.collection, "收藏", "bookmark.fill")
+            tabButton(.discover, "发现", "sparkles")
 
             Button(action: onAdd) {
                 Image(systemName: "plus")

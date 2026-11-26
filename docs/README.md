@@ -22,10 +22,10 @@
 |---|---|---|
 | 记账首页（列表 / 筛选 / 左滑删除 / 撤销 / 批量编辑） | [modules/accounting-home.md](modules/accounting-home.md) | 核心体验已完善，进入维护期 |
 | 统计页（日/月/年维度 / Hero 折线 / 分类构成 / 趋势图 / 下钻） | [modules/stats.md](modules/stats.md) | 核心体验已完善，进入维护期 |
-| 收藏馆（现代画廊 v2 / 筛选 / 搜索 / 专题 / 详情） | [collection-design.md](collection-design.md) | v2 已完善，已对齐异步缩略图与令牌 TabBar 隐藏 |
+| 发现（真实消费种草广场 / 我的安利 / 分享卡 / 想去清单） | [modules/discover.md](modules/discover.md) | v1 已重构落地（纯端上运行，替代原收藏馆） |
 | 旅游导图（MapKit 分天路线 / 编号标记 / 时间轴联动） | [travel-map-design.md](travel-map-design.md) | 设计稿 v1.0 + 静态示例原型，待进入 M1/M2 真实交互开发 |
 
-> 扫描/添加表单、票据详情页、备份/恢复与桌面小组件目前体量较轻，概览已收录于 [architecture.md](architecture.md)；后续单独改版或扩展时，按同样规范在 `docs/modules/` 下新增模块文档即可。
+> 历史归档：原第二 Tab「收藏馆 v2」设计稿与截图保留于 [collection-design.md](collection-design.md) 作为视觉设计参考；扫描/添加表单、票据详情页、备份/恢复与桌面小组件概览见 [architecture.md](architecture.md)。
 
 ### 三、专题实验与方案备忘
 

@@ -20,12 +20,36 @@ private enum PreviewEnv {
         return store
     }()
     static let empty = ReceiptStore.preview([])
+    static let discover: DiscoverStore = {
+        let store = DiscoverStore.preview(
+            myPosts: [
+                DiscoverPost(
+                    title: "海底捞火锅（望京店）",
+                    summary: "鲜切牛肉和毛肚非常稳，晚上九点后去几乎不排队，服务员还主动送了果盘。",
+                    highlights: ["鲜切牛肉", "夜宵不排队", "聚餐首选"],
+                    category: .food,
+                    verdict: .mustGo,
+                    city: "北京 · 望京",
+                    address: "望京街 9 号",
+                    amount: 468,
+                    perCapita: 156,
+                    hidesExactAmount: false,
+                    isVerifiedSpend: true
+                )
+            ],
+            wishlist: [
+                WishlistItem(from: LocalSampleFeedProvider.samplePosts[0]),
+                WishlistItem(from: LocalSampleFeedProvider.samplePosts[1])
+            ]
+        )
+        return store
+    }()
 
-    /// 详情页预览用：优先挑一张纪念收藏
+    /// 详情页预览用：挑一张有金额的票据
     static var detailReceipt: Receipt {
-        sample.receipts.first { $0.amount == nil }
+        sample.receipts.first { $0.amount != nil }
             ?? sample.receipts.first
-            ?? Receipt(type: .receipt, amount: nil)
+            ?? Receipt(type: .receipt, amount: 28.5)
     }
 }
 
@@ -34,38 +58,44 @@ private enum PreviewEnv {
 #Preview("① 整体 · 四 Tab") {
     RootView()
         .environmentObject(PreviewEnv.sample)
+        .environmentObject(PreviewEnv.discover)
         .environmentObject(AppState())
 }
 
 #Preview("② 记账列表") {
     NavigationStack { ReceiptListView() }
         .environmentObject(PreviewEnv.sample)
+        .environmentObject(PreviewEnv.discover)
         .environmentObject(AppState())
 }
 
 #Preview("③ 记账列表 · 空数据") {
     NavigationStack { ReceiptListView() }
         .environmentObject(PreviewEnv.empty)
+        .environmentObject(PreviewEnv.discover)
         .environmentObject(AppState())
 }
 
-#Preview("④ 收藏馆") {
-    CollectionView()
+#Preview("④ 发现 · 广场") {
+    DiscoverView()
         .environmentObject(PreviewEnv.sample)
+        .environmentObject(PreviewEnv.discover)
         .environmentObject(AppState())
 }
 
 #Preview("⑤ 统计 · 月") {
     NavigationStack { StatsView() }
         .environmentObject(PreviewEnv.sample)
+        .environmentObject(PreviewEnv.discover)
         .environmentObject(AppState())
 }
 
-#Preview("⑥ 票据详情 · 纪念收藏") {
+#Preview("⑥ 票据详情") {
     NavigationStack {
         ReceiptDetailView(receipt: PreviewEnv.detailReceipt)
     }
     .environmentObject(PreviewEnv.sample)
+    .environmentObject(PreviewEnv.discover)
     .environmentObject(AppState())
 }
 
@@ -107,21 +137,12 @@ private enum PreviewEnv {
     .environmentObject(PreviewEnv.sample)
 }
 
-#Preview("⑪ 收藏网格") {
+#Preview("⑪ 发现 · 推荐详情") {
     NavigationStack {
-        ScrollView {
-            CollectionGrid(entries: Array(CollectionCatalog(receipts: PreviewEnv.sample.receipts).entries.prefix(6)))
-                .padding(.vertical, 26)
-        }
-        .background(CollectionColor.background)
-        .navigationDestination(for: CollectionRoute.self) { route in
-            switch route {
-            case .detail(let receipt): CollectionDetailView(receipt: receipt)
-            case .album(let tag): CollectionAlbumView(tag: tag)
-            }
-        }
+        DiscoverDetailView(post: LocalSampleFeedProvider.samplePosts[0])
     }
     .environmentObject(PreviewEnv.sample)
+    .environmentObject(PreviewEnv.discover)
     .environmentObject(AppState())
 }
 
@@ -160,46 +181,14 @@ private struct CapsulePickersPreview: View {
     .background(StatsStyle.pageBackground)
 }
 
-// MARK: - 收藏馆
-
-private struct CollectionFilterPreview: View {
-    @State private var filter = CollectionFilter()
-
-    var body: some View {
-        CollectionFilterSheet(filter: $filter,
-                              catalog: CollectionCatalog(receipts: PreviewEnv.sample.receipts)) {}
-    }
+#Preview("⑭ 发现 · 写安利") {
+    DiscoverComposerSheet(sourceReceipt: PreviewEnv.detailReceipt)
+        .environmentObject(PreviewEnv.sample)
+        .environmentObject(PreviewEnv.discover)
 }
 
-#Preview("⑭ 收藏 · 筛选") {
-    CollectionFilterPreview()
-}
-
-#Preview("⑮ 收藏 · 专题") {
-    NavigationStack {
-        CollectionAlbumView(tag: "旅行")
-            .navigationDestination(for: CollectionRoute.self) { route in
-                switch route {
-                case .detail(let receipt): CollectionDetailView(receipt: receipt)
-                case .album(let tag): CollectionAlbumView(tag: tag)
-                }
-            }
-    }
-    .environmentObject(PreviewEnv.sample)
-    .environmentObject(AppState())
-}
-
-#Preview("⑯ 收藏 · 详情") {
-    NavigationStack {
-        CollectionDetailView(receipt: PreviewEnv.detailReceipt)
-    }
-    .environmentObject(PreviewEnv.sample)
-    .environmentObject(AppState())
-}
-
-#Preview("⑰ 收藏馆 · 空数据") {
-    CollectionView()
-        .environmentObject(PreviewEnv.empty)
-        .environmentObject(AppState())
+#Preview("⑮ 发现 · 分享种草卡") {
+    DiscoverShareCardSheet(post: LocalSampleFeedProvider.samplePosts[1])
+        .environmentObject(PreviewEnv.sample)
 }
 #endif

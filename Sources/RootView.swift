@@ -3,7 +3,7 @@
 import SwiftUI
 
 enum RootTab: Hashable {
-    case expense, collection, travel, me
+    case expense, discover, travel, me
 }
 
 struct RootView: View {
@@ -23,10 +23,10 @@ struct RootView: View {
                 .toolbarBackground(.hidden, for: .tabBar)
                 .tag(RootTab.expense)
 
-                CollectionView(onAdd: { showAddSheet = true })
+                DiscoverView()
                     .toolbar(.hidden, for: .tabBar)
                     .toolbarBackground(.hidden, for: .tabBar)
-                    .tag(RootTab.collection)
+                    .tag(RootTab.discover)
 
                 TravelMapView(plan: .sample)
                     .toolbar(.hidden, for: .tabBar)
@@ -56,9 +56,9 @@ struct RootView: View {
         }
         .onAppear {
             #if DEBUG
-            // 调试 / 截图入口：-openCollection 直接落在收藏馆
-            if ProcessInfo.processInfo.arguments.contains("-openCollection") {
-                selection = .collection
+            // 调试 / 截图入口：-openDiscover 直接落在发现页
+            if ProcessInfo.processInfo.arguments.contains("-openDiscover") {
+                selection = .discover
             }
             #endif
         }

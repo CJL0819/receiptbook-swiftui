@@ -8,6 +8,7 @@ struct ReceiptDetailView: View {
     @EnvironmentObject private var store: ReceiptStore
     @Environment(\.dismiss) private var dismiss
     @State private var showDeleteConfirm = false
+    @State private var showRecommendSheet = false
     @State private var viewerItem: ImageViewerItem?
     @State private var pageIndex: Int?
     @State private var images: [UIImage] = []
@@ -80,7 +81,7 @@ struct ReceiptDetailView: View {
 
                 infoRow(title: "类型", value: live.type.displayName)
                 infoRow(title: "日期", value: Self.formatter.string(from: live.date))
-                infoRow(title: "金额", value: live.amount.map { $0.yuan } ?? "无金额（纪念收藏）")
+                infoRow(title: "金额", value: live.amount.map { $0.yuan } ?? "无金额（纪念票据）")
                 infoRow(title: "商家 / 抬头", value: live.merchant.isEmpty ? "—" : live.merchant)
                 if !live.note.isEmpty {
                     infoRow(title: "备注", value: live.note)
@@ -97,6 +98,21 @@ struct ReceiptDetailView: View {
                 if !live.tags.isEmpty {
                     infoRow(title: "标签", value: live.tags.joined(separator: " · "))
                 }
+
+                Button {
+                    Haptics.selection()
+                    showRecommendSheet = true
+                } label: {
+                    Label("写成消费安利，分享这次好体验", systemImage: "sparkles")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(Color.accentColor.opacity(0.12),
+                                    in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 6)
             }
             .padding()
         }
@@ -124,6 +140,9 @@ struct ReceiptDetailView: View {
             Button("取消", role: .cancel) {}
         } message: {
             Text("删除后无法恢复。")
+        }
+        .sheet(isPresented: $showRecommendSheet) {
+            DiscoverComposerSheet(sourceReceipt: live)
         }
         .fullScreenCover(item: $viewerItem) { item in
             FullScreenImageView(images: item.images, startIndex: item.startIndex)

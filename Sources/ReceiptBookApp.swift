@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct ReceiptBookApp: App {
     @StateObject private var store = ReceiptStore.shared
+    @StateObject private var discoverStore = DiscoverStore.shared
     @StateObject private var appState = AppState()
 
     init() {
@@ -15,6 +16,7 @@ struct ReceiptBookApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .environmentObject(discoverStore)
                 .environmentObject(appState)
         }
     }
